@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>N-Body Gravity Simulator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <div>N-BODY GRAVITY SIMULATOR</div>
+        <div id="status-indicator" class="header-status">PAUSED</div>
+        <div class="header-btns">
+            <button id="btn-add">ADD BODY (N)</button>
+            <button id="btn-help">HELP (?)</button>
+        </div>
+    </header>
+
+    <main>
+        <div id="canvas-container">
+            <canvas id="sim-canvas"></canvas>
+            <div id="tooltip"></div>
+            <div id="creation-overlay">CREATION MODE: CLICK & DRAG TO PLACE AND SET VELOCITY<br>PRESS ESC TO CANCEL
+            </div>
+        </div>
+
+        <aside>
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('simulate', event)">SIMULATE</button>
+                <button class="tab-btn" onclick="switchTab('analyze', event)">ANALYZE</button>
+                <button class="tab-btn" onclick="switchTab('validate', event)">VALIDATE</button>
+                <button class="tab-btn" onclick="switchTab('benchmark', event)">BENCHMARK</button>
+            </div>
+
+            <div id="tab-simulate" class="tab-content active">
+            <!-- OBJECTS -->
+            <div class="panel">
+                <div class="panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
+                    <span>OBJECTS (<span id="obj-count">0</span>)</span>
+                    <span>▼</span>
+                </div>
+                <div class="panel-content">
+                    <div id="object-list"></div>
+                </div>
+            </div>
+
+            <!-- INSPECTOR -->
+            <div class="panel" id="inspector-panel" style="display: none;">
+                <div class="panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
+                    <span>INSPECTOR</span>
+                    <span>▼</span>
+                </div>
+                <div class="panel-content" id="inspector-content">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- SIMULATION -->
+            <div class="panel">
+                <div class="panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
+                    <span>SIMULATION</span>
+                    <span>▼</span>
+                </div>
+                <div class="panel-content">
+                    <div class="btn-group">
+                        <button class="ui-btn" id="btn-play">PLAY</button>
+                        <button class="ui-btn" id="btn-step">STEP</button>
+                        <button class="ui-btn" id="btn-reset">RESET</button>
+                        <button class="ui-btn" id="btn-clear">CLEAR</button>
+                    </div>
+                    <label>
+                        <span>Time Scale:</span>
+                        <input type="range" id="inp-timescale" min="-1" max="2.5" step="0.01" value="0">
+                    </label>
+                    <div style="text-align: right; color: var(--accent); font-size: 10px;" id="val-timescale">1.00x
+                    </div>
+
+                    <label>
+                        <span>Integrator:</span>
+                        <select id="inp-integrator">
+                            <option value="symplectic">Symplectic Euler</option>
+                            <option value="rk4">Runge-Kutta 4</option>
+                            <option value="euler">Explicit Euler</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>G Constant:</span>
+                        <input type="number" id="inp-g" value="1" step="any">
+                    </label>
+                    <label>
+                        <span>Softening (ε):</span>
+                        <input type="number" id="inp-softening" value="5" step="any" min="0">
+                    </label>
+                    <label>
+                        <span>Collision:</span>
+                        <select id="inp-collision">
+                            <option value="merge">Merge</option>
+                            <option value="bounce">Bounce</option>
+                            <option value="ignore">Ignore</option>
+                        </select>
+                    </label>
+                    <label id="lbl-restitution" style="display:none;">
+                        <span>Restitution:</span>
+                        <input type="range" id="inp-restitution" min="0" max="1" step="0.01" value="0.8">
+                    </label>
+                </div>
+            </div>
+
+            <!-- DISPLAY -->
+            <div class="panel">
+                <div class="panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
+                    <span>DISPLAY</span>
+                    <span>▼</span>
+                </div>
+                <div class="panel-content">
+                    <label><input type="checkbox" id="chk-trails" checked> Trails</label>
+                    <label><input type="checkbox" id="chk-vel"> Velocity Vectors</label>
+                    <label><input type="checkbox" id="chk-acc"> Accel Vectors</label>
+                    <label><input type="checkbox" id="chk-grid" checked> Grid</label>
+                    <label><input type="checkbox" id="chk-com"> Center of Mass</label>
+                    <label><input type="checkbox" id="chk-labels" checked> Labels</label>
+                    <label><input type="checkbox" id="chk-debug"> Debug Overlay</label>
+
+                    <label>
+                        <span>Trail Length:</span>
+                        <input type="range" id="inp-traillen" min="50" max="5000" step="50" value="500">
+                    </label>
+                    <button class="ui-btn" id="btn-cleartrails">CLEAR TRAILS</button>
+
+                    <div style="margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px;">
+                        <div class="btn-group">
+                            <button class="ui-btn" id="btn-fit">FIT ALL</button>
+                            <button class="ui-btn" id="btn-focus">FOCUS SEL</button>
+                            <button class="ui-btn" id="btn-camreset">RST CAM</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRESETS -->
+            <div class="panel">
+                <div class="panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
+                    <span>PRESETS & I/O</span>
+                    <span>▼</span>
+                </div>
+                <div class="panel-content">
+                    <button class="ui-btn" data-preset="twobody">1. TWO BODY ORBIT</button>
+                    <button class="ui-btn" data-preset="binary">2. BINARY STAR</button>
+                    <button class="ui-btn" data-preset="threebody">3. THREE BODY</button>
+                    <button class="ui-btn" data-preset="solar">4. SOLAR SYSTEM</button>
+                    <button class="ui-btn" data-preset="collapse">5. GRAVITY COLLAPSE</button>
+                    <button class="ui-btn" data-preset="planetary">6. PLANETARY SYSTEM</button>
+                    <button class="ui-btn" data-preset="chaotic">7. CHAOTIC SYSTEM</button>
+
+                    <div style="margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px;">
+                        <label>
+                            <span>Body Count:</span>
+                            <input type="number" id="inp-rand-count" value="20" min="2" max="200">
+                        </label>
+                        <label>
+                            <span>Seed:</span>
+                            <input type="number" id="inp-rand-seed" value="42">
+                        </label>
+                        <button class="ui-btn" id="btn-generate">GENERATE RANDOM</button>
+                    </div>
+
+                    <div
+                        style="margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; display:flex; gap:4px;">
+                        <button class="ui-btn" id="btn-export">EXPORT</button>
+                        <button class="ui-btn" id="btn-import-trig">IMPORT</button>
+                        <input type="file" id="inp-import" accept=".json" style="display:none;">
+                    </div>
+                </div>
+            </div>
+            </div>
+
+            <div id="tab-analyze" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header"><span>ENERGY DRIFT ANALYSIS</span></div>
+                    <div class="panel-content">
+                        <canvas id="energy-graph" width="280" height="150" style="background:var(--bg); border:1px solid var(--border); width:100%; display:block;"></canvas>
+                        <div class="inspector-stat"><span>COM Drift:</span><span id="analyze-com-drift">0.000</span></div>
+                        <div class="inspector-stat"><span>Energy Drift:</span><span id="analyze-energy-drift">0.00%</span></div>
+                        <div class="inspector-stat"><span>Chaos Metric (Lyapunov):</span><span id="analyze-chaos">0.00</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-validate" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header"><span>TEST SUITE</span></div>
+                    <div class="panel-content">
+                        <button class="ui-btn" id="btn-run-val" style="width:100%; margin-bottom:8px;">RUN VALIDATION SUITE</button>
+                        <div id="validation-results">
+                            <div class="inspector-stat"><span>Two-Body:</span><span class="val-pending">PENDING</span></div>
+                            <div class="inspector-stat"><span>Momentum:</span><span class="val-pending">PENDING</span></div>
+                            <div class="inspector-stat"><span>Energy:</span><span class="val-pending">PENDING</span></div>
+                            <div class="inspector-stat"><span>COM:</span><span class="val-pending">PENDING</span></div>
+                            <div class="inspector-stat"><span>Binary:</span><span class="val-pending">PENDING</span></div>
+                            <div class="inspector-stat"><span>Timestep:</span><span class="val-pending">PENDING</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-benchmark" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header"><span>PERFORMANCE SCALING</span></div>
+                    <div class="panel-content">
+                        <button class="ui-btn" id="btn-run-bench" style="width:100%; margin-bottom:8px;">RUN SCALING BENCHMARK</button>
+                        <div id="benchmark-results">
+                            <table style="width:100%; text-align:left; border-collapse:collapse; font-size:11px;">
+                                <thead>
+                                    <tr style="border-bottom:1px solid var(--border); color:var(--muted);">
+                                        <th style="padding:4px;">N</th>
+                                        <th style="padding:4px;">FPS</th>
+                                        <th style="padding:4px;">Ms/Step</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td style="padding:4px;">10</td><td style="padding:4px;">-</td><td style="padding:4px;">-</td></tr>
+                                    <tr><td style="padding:4px;">50</td><td style="padding:4px;">-</td><td style="padding:4px;">-</td></tr>
+                                    <tr><td style="padding:4px;">100</td><td style="padding:4px;">-</td><td style="padding:4px;">-</td></tr>
+                                    <tr><td style="padding:4px;">500</td><td style="padding:4px;">-</td><td style="padding:4px;">-</td></tr>
+                                    <tr><td style="padding:4px;">1000</td><td style="padding:4px;">-</td><td style="padding:4px;">-</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                function switchTab(tabId, event) {
+                    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+                    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+                    document.getElementById('tab-' + tabId).classList.add('active');
+                    if (event) event.currentTarget.classList.add('active');
+                }
+            </script>
+        </aside>
+
+        <!-- HELP MODAL -->
+        <div id="help-modal">
+            <div class="modal-content">
+                <h2>KEYBOARD SHORTCUTS</h2>
+                <div class="shortcut-grid">
+                    <div><span class="key">SPACE</span></div>
+                    <div>Play / Pause</div>
+                    <div><span class="key">R</span></div>
+                    <div>Reset simulation to initial state</div>
+                    <div><span class="key">C</span></div>
+                    <div>Clear all bodies</div>
+                    <div><span class="key">N</span></div>
+                    <div>Toggle Add Body mode</div>
+                    <div><span class="key">F</span></div>
+                    <div>Fit camera to all bodies</div>
+                    <div><span class="key">DEL</span></div>
+                    <div>Delete selected body</div>
+                    <div><span class="key">D</span></div>
+                    <div>Toggle Debug overlay</div>
+                    <div><span class="key">T</span></div>
+                    <div>Toggle Trails</div>
+                    <div><span class="key">V</span></div>
+                    <div>Toggle Velocity vectors</div>
+                    <div><span class="key">A</span></div>
+                    <div>Toggle Acceleration vectors</div>
+                    <div><span class="key">G</span></div>
+                    <div>Toggle Grid</div>
+                    <div><span class="key">ESC</span></div>
+                    <div>Deselect / Cancel creation</div>
+                    <div><span class="key">+ / -</span></div>
+                    <div>Zoom In / Out</div>
+                    <div><span class="key">?</span></div>
+                    <div>Show this help</div>
+                </div>
+                <button class="close-btn"
+                    onclick="document.getElementById('help-modal').style.display='none'">CLOSE</button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer>
+        <div class="diag-item">FPS: <span id="diag-fps" class="diag-val">0</span></div>
+        <div class="diag-item">TIME: <span id="diag-time" class="diag-val">0.00</span></div>
+        <div class="diag-item">BODIES: <span id="diag-bodies" class="diag-val">0</span></div>
+        <div class="diag-item">ENERGY: <span id="diag-energy" class="diag-val">0</span></div>
+        <div class="diag-item">MOMENTUM: <span id="diag-momentum" class="diag-val">0,0</span></div>
+        <div class="diag-item">STABILITY: <span id="diag-stability" class="diag-val" style="color:var(--accent);">STABLE</span></div>
+        <div id="diag-warning" class="diag-warn">⚠️ INSTABILITY DETECTED</div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
