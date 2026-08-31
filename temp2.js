@@ -1,5 +1,3 @@
-
-
         'use strict';
 
         // --- UTILS ---
@@ -22,8 +20,6 @@
         }
 
         // --- CLASSES ---
-
-        
 class EnergyGraph {
     constructor(sim) {
         this.sim = sim;
@@ -1630,5 +1626,3 @@ V: ${fmt(Math.sqrt(h.vx * h.vx + h.vy * h.vy))}`;
         window.onload = () => {
             window.sim = new Simulation();
         };
-
-    

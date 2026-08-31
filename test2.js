@@ -15,8 +15,9 @@ virtualConsole.on("log", (log) => {
   console.log("VirtualConsole log:", log);
 });
 
-try {
+try{
   const dom = new JSDOM(html, { runScripts: "dangerously", virtualConsole });
-} catch(e) {
+}
+catch(e){
   console.error(e);
 }
